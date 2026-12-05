@@ -1,0 +1,22 @@
+# Angular
+/.angular/
+/dist/
+/coverage/
+/out-tsc/
+
+# Dependencies
+/node_modules/
+
+# Environment
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.github/
+
+# System
+.DS_Store
+Thumbs.db
