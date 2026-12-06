@@ -3,6 +3,7 @@ import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
+    localStorage.removeItem('portfolio-language');
     await TestBed.configureTestingModule({
       imports: [App],
     })
@@ -21,7 +22,7 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('XIAMALI');
     expect(compiled.querySelector('.hero-role')?.textContent)
-      .toContain('CREATIVE DEVELOPER');
+      .toContain('DÉVELOPPEUR CRÉATIF');
     expect(compiled.querySelector<HTMLImageElement>('.portrait-frame img')?.getAttribute('src'))
       .toBe('/images/head-cutout.png');
     expect(compiled.querySelector('#skills')).toBeTruthy();
@@ -48,6 +49,31 @@ describe('App', () => {
     expect(compiled.querySelector('.custom-cursor svg')).toBeTruthy();
     expect(compiled.querySelector<HTMLAnchorElement>('[href="tel:+261340438657"]')).toBeTruthy();
     expect(compiled.querySelector('.scene-backdrop')).toBeTruthy();
+  });
+
+  it('should switch languages and restore the saved choice', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+
+    expect(document.documentElement.lang).toBe('fr');
+    expect(compiled.querySelector('#about-title')?.textContent).toContain('Curieux par nature');
+
+    compiled.querySelector<HTMLButtonElement>('.language-switch button:last-child')?.click();
+    fixture.detectChanges();
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.title).toContain('Creative Developer');
+    expect(compiled.querySelector('#about-title')?.textContent).toContain('Curious by nature');
+    expect(compiled.querySelector('.contact-form label')?.textContent).toContain('Name');
+    expect(localStorage.getItem('portfolio-language')).toBe('en');
+
+    fixture.destroy();
+    const restoredFixture = TestBed.createComponent(App);
+    await restoredFixture.whenStable();
+    expect((restoredFixture.nativeElement as HTMLElement).querySelector('#projects-title')?.textContent)
+      .toContain('Projects');
+    restoredFixture.destroy();
   });
 
   it('should keep contact sending disabled until EmailJS is configured', async () => {

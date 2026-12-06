@@ -1,6 +1,7 @@
 import {
   AfterViewInit,
   Component,
+  computed,
   ElementRef,
   inject,
   NgZone,
@@ -8,11 +9,16 @@ import {
   signal,
   ViewChild,
 } from '@angular/core';
+import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { PLATFORM_ID } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { EMAIL_CONFIG } from './email-config.token';
 import { ImmersiveScene } from './immersive-scene';
+import { Language, translations } from './translations';
+
+type ContactMessageKey = keyof typeof translations.fr.contact.messages;
 
 @Component({
   selector: 'app-root',
@@ -25,12 +31,20 @@ export class App implements AfterViewInit, OnDestroy {
   @ViewChild('codeCursor', { static: true }) private codeCursor!: ElementRef<HTMLElement>;
   private readonly emailConfig = inject(EMAIL_CONFIG);
   private readonly zone = inject(NgZone);
+  private readonly document = inject(DOCUMENT);
+  private readonly platformId = inject(PLATFORM_ID);
 
   protected readonly menuOpen = signal(false);
+  protected readonly language = signal<Language>(this.readSavedLanguage());
+  protected readonly t = computed(() => translations[this.language()]);
   protected readonly activeSection = signal('home');
   protected readonly sending = signal(false);
   protected readonly formStatus = signal<'idle' | 'success' | 'error'>('idle');
-  protected readonly formMessage = signal('');
+  private readonly formMessageKey = signal<ContactMessageKey | null>(null);
+  protected readonly formMessage = computed(() => {
+    const key = this.formMessageKey();
+    return key ? this.t().contact.messages[key] : '';
+  });
   protected readonly emailConfigured = signal(
     Boolean(this.emailConfig.serviceId && this.emailConfig.templateId && this.emailConfig.publicKey),
   );
@@ -68,9 +82,12 @@ export class App implements AfterViewInit, OnDestroy {
     }),
     website: new FormControl('', { nonNullable: true }),
   });
-  protected readonly skillGroups = [
+  protected readonly skillGroups: {
+    category: keyof typeof translations.fr.skills.categories;
+    skills: { name: string; asset: string }[];
+  }[] = [
     {
-      name: 'Languages',
+      category: 'languages',
       skills: [
         { name: 'JavaScript', asset: 'javascript' },
         { name: 'TypeScript', asset: 'typescript' },
@@ -81,7 +98,7 @@ export class App implements AfterViewInit, OnDestroy {
       ],
     },
     {
-      name: 'Frontend',
+      category: 'frontend',
       skills: [
         { name: 'HTML5', asset: 'html5' },
         { name: 'CSS3', asset: 'css3' },
@@ -92,14 +109,14 @@ export class App implements AfterViewInit, OnDestroy {
       ],
     },
     {
-      name: 'Backend',
+      category: 'backend',
       skills: [
         { name: 'Symfony', asset: 'symfony' },
         { name: 'Django', asset: 'django' },
       ],
     },
     {
-      name: 'Data & Scientific Computing',
+      category: 'data',
       skills: [
         { name: 'NumPy', asset: 'numpy' },
         { name: 'Pandas', asset: 'pandas' },
@@ -108,11 +125,11 @@ export class App implements AfterViewInit, OnDestroy {
       ],
     },
     {
-      name: 'Embedded Systems',
+      category: 'embedded',
       skills: [{ name: 'Arduino', asset: 'arduino' }],
     },
     {
-      name: 'Tools',
+      category: 'tools',
       skills: [
         { name: 'Git', asset: 'git' },
         { name: 'GitHub', asset: 'github' },
@@ -137,6 +154,10 @@ export class App implements AfterViewInit, OnDestroy {
       }
     });
   };
+
+  constructor() {
+    this.updateDocumentLanguage(this.language());
+  }
 
   ngAfterViewInit(): void {
     if (typeof window.matchMedia !== 'function') {
@@ -498,31 +519,60 @@ export class App implements AfterViewInit, OnDestroy {
     this.menuOpen.set(false);
   }
 
+  protected setLanguage(language: Language): void {
+    if (this.language() === language) {
+      return;
+    }
+
+    this.language.set(language);
+    this.updateDocumentLanguage(language);
+
+    const main = this.pageRoot.nativeElement.querySelector<HTMLElement>('main');
+    if (main && typeof window.matchMedia === 'function' &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      gsap.fromTo(
+        main,
+        { autoAlpha: 0.9 },
+        { autoAlpha: 1, duration: 0.22, ease: 'power1.out' },
+      );
+    }
+
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    try {
+      this.document.defaultView?.localStorage.setItem('portfolio-language', language);
+    } catch (error) {
+      console.warn('Could not save the selected language:', error);
+    }
+  }
+
   protected async sendMessage(): Promise<void> {
     if (this.sending()) {
       return;
     }
 
     this.formStatus.set('idle');
-    this.formMessage.set('');
+    this.formMessageKey.set(null);
     this.contactForm.markAllAsTouched();
 
     if (this.contactForm.invalid) {
       this.formStatus.set('error');
-      this.formMessage.set('Vérifie les champs indiqués avant d’envoyer ton message.');
+      this.formMessageKey.set('invalid');
       return;
     }
 
     const formValue = this.contactForm.getRawValue();
     if (formValue.website.trim()) {
       this.formStatus.set('error');
-      this.formMessage.set('Le message n’a pas pu être envoyé.');
+      this.formMessageKey.set('honeypot');
       return;
     }
 
     if (!this.emailConfigured()) {
       this.formStatus.set('error');
-      this.formMessage.set('Le service de contact n’est pas encore configuré. Écris-moi directement par email.');
+      this.formMessageKey.set('unconfigured');
       return;
     }
 
@@ -552,15 +602,35 @@ export class App implements AfterViewInit, OnDestroy {
       }
 
       this.formStatus.set('success');
+      this.formMessageKey.set(null);
       this.contactForm.reset();
     } catch (error) {
       console.error('Contact form submission failed:', error);
       this.formStatus.set('error');
-      this.formMessage.set(
-        'Le message n’a pas pu être envoyé. Réessaie plus tard ou contacte-moi directement par email.',
-      );
+      this.formMessageKey.set('failed');
     } finally {
       this.sending.set(false);
     }
+  }
+
+  private readSavedLanguage(): Language {
+    if (!isPlatformBrowser(this.platformId)) {
+      return 'fr';
+    }
+
+    try {
+      const savedLanguage = this.document.defaultView?.localStorage.getItem('portfolio-language');
+      return savedLanguage === 'en' || savedLanguage === 'fr' ? savedLanguage : 'fr';
+    } catch (error) {
+      console.warn('Could not restore the saved language:', error);
+      return 'fr';
+    }
+  }
+
+  private updateDocumentLanguage(language: Language): void {
+    this.document.documentElement.lang = language;
+    this.document.title = translations[language].meta.title;
+    const description = this.document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    description?.setAttribute('content', translations[language].meta.description);
   }
 }
