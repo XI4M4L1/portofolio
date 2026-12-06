@@ -29,7 +29,15 @@ describe('App', () => {
     expect(compiled.querySelector('#contact')).toBeTruthy();
     expect(compiled.querySelectorAll('.skill-card')).toHaveLength(6);
     expect(compiled.querySelectorAll('.skill-item')).toHaveLength(22);
-    expect(compiled.querySelector('#projects-title')?.textContent).toContain('Coming Soon');
+    expect(compiled.querySelector('#projects-title')?.textContent).toContain('Projets');
+    expect(compiled.querySelectorAll('.project-card')).toHaveLength(2);
+    expect(compiled.querySelector('.project-card h3')?.textContent).toContain('AutoLoc');
+    expect(compiled.querySelector<HTMLImageElement>('.project-preview img')?.getAttribute('src'))
+      .toBe('/images/projects/autoloc-hero.webp');
+    expect(compiled.querySelector<HTMLAnchorElement>('.project-repo')?.getAttribute('href'))
+      .toBe('https://github.com/XI4M4L1/AutoLoc');
+    expect(compiled.querySelector('.project-card-upcoming h3')?.textContent).toContain('Geek-Sport');
+    expect(compiled.querySelector('.project-status')?.textContent).toContain('En développement');
     expect(compiled.querySelectorAll('.contact-card')).toHaveLength(6);
     expect(compiled.querySelectorAll('a[download]')).toHaveLength(2);
     expect(compiled.querySelector<HTMLAnchorElement>('.hero-actions a[download]')?.getAttribute('href'))
@@ -38,7 +46,6 @@ describe('App', () => {
       .toBe('#home');
     expect(compiled.querySelector('app-immersive-scene canvas')).toBeTruthy();
     expect(compiled.querySelector('.custom-cursor svg')).toBeTruthy();
-    expect(compiled.querySelector('.projects-empty')).toBeTruthy();
     expect(compiled.querySelector<HTMLAnchorElement>('[href="tel:+261340438657"]')).toBeTruthy();
     expect(compiled.querySelector('.scene-backdrop')).toBeTruthy();
   });
