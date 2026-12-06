@@ -56,7 +56,7 @@ describe('App contact form', () => {
         reply_to: 'sender@example.com',
         subject: 'Portfolio contact',
         message: 'Bonjour, ceci est un message de test.',
-        to_email: 'xiamali@gmail.com',
+        to_email: 'xi4m4l1@gmail.com',
       },
     });
     expect(root.querySelector('[role="status"]')?.textContent).toContain('Message envoyé');

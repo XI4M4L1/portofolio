@@ -289,7 +289,7 @@ export class App implements AfterViewInit, OnDestroy {
             reply_to: formValue.email.trim(),
             subject: formValue.subject.trim(),
             message: formValue.message.trim(),
-            to_email: 'xiamali@gmail.com',
+            to_email: 'xi4m4l1@gmail.com',
           },
         }),
       });

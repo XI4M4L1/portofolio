@@ -28,7 +28,7 @@ describe('App', () => {
     expect(compiled.querySelectorAll('.skill-card')).toHaveLength(6);
     expect(compiled.querySelectorAll('.skill-item')).toHaveLength(22);
     expect(compiled.querySelector('#projects-title')?.textContent).toContain('Coming Soon');
-    expect(compiled.querySelectorAll('.contact-card')).toHaveLength(3);
+    expect(compiled.querySelectorAll('.contact-card')).toHaveLength(6);
     expect(compiled.querySelector<HTMLAnchorElement>('[href="tel:+261340438657"]')).toBeTruthy();
     expect(compiled.querySelector('.scene-backdrop')).toBeTruthy();
   });
