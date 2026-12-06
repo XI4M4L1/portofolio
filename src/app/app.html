@@ -5,6 +5,8 @@
       <div class="scene-orbit scene-orbit-tall"></div>
       <div class="scene-orbit scene-orbit-small"></div>
       <div class="scene-core"></div>
+      <div class="scene-shard scene-shard-one"></div>
+      <div class="scene-shard scene-shard-two"></div>
       <div class="scene-grid"></div>
       @for (particle of sceneParticles; track particle) {
         <span
@@ -16,6 +18,15 @@
       }
     </div>
     <div class="scene-vignette"></div>
+  </div>
+  <app-immersive-scene />
+  <div class="custom-cursor" #codeCursor aria-hidden="true">
+    <span class="custom-cursor-halo"></span>
+    <svg viewBox="0 0 32 32" focusable="false">
+      <path d="m11 9-7 7 7 7"></path>
+      <path d="m21 9 7 7-7 7"></path>
+      <path d="m18 6-4 20"></path>
+    </svg>
   </div>
 
   <header class="site-header">
@@ -35,11 +46,16 @@
     </button>
 
     <nav class="main-nav" [class.is-open]="menuOpen()" aria-label="Navigation principale">
-      <a href="#home" (click)="closeMenu()">Accueil</a>
-      <a href="#about" (click)="closeMenu()">À propos</a>
-      <a href="#skills" (click)="closeMenu()">Compétences</a>
-      <a href="#projects" (click)="closeMenu()">Projets</a>
-      <a class="nav-contact" href="#contact" (click)="closeMenu()">
+      <a href="#home" [class.is-active]="activeSection() === 'home'"
+        [attr.aria-current]="activeSection() === 'home' ? 'location' : null" (click)="closeMenu()">Accueil</a>
+      <a href="#about" [class.is-active]="activeSection() === 'about'"
+        [attr.aria-current]="activeSection() === 'about' ? 'location' : null" (click)="closeMenu()">À propos</a>
+      <a href="#skills" [class.is-active]="activeSection() === 'skills'"
+        [attr.aria-current]="activeSection() === 'skills' ? 'location' : null" (click)="closeMenu()">Compétences</a>
+      <a href="#projects" [class.is-active]="activeSection() === 'projects'"
+        [attr.aria-current]="activeSection() === 'projects' ? 'location' : null" (click)="closeMenu()">Projets</a>
+      <a class="nav-contact" href="#contact" [class.is-active]="activeSection() === 'contact'"
+        [attr.aria-current]="activeSection() === 'contact' ? 'location' : null" (click)="closeMenu()">
         Me contacter
       </a>
     </nav>
@@ -52,13 +68,14 @@
           <span class="availability-dot" aria-hidden="true"></span>
           Ouvert aux opportunités
         </p>
-        <p class="eyebrow hero-eyebrow" data-intro>HELLO, WORLD <span>—</span> I’M XIAMALI</p>
+        <p class="eyebrow hero-eyebrow" data-intro>HELLO, WORLD <span>—</span> BASED IN MADAGASCAR</p>
         <h1 id="hero-title" data-intro>
-          Je transforme des idées en <span>expériences digitales.</span>
+          XIA<span>MALI</span><i>.</i>
         </h1>
+        <p class="hero-role" data-intro>CREATIVE DEVELOPER <span>/</span> FULL-STACK DEVELOPER</p>
         <p class="hero-description" data-intro>
-          Étudiant en informatique, développeur logiciel et créatif. J’imagine et je construis des
-          expériences numériques avec curiosité et intention.
+          Je transforme des idées en expériences digitales. Étudiant en informatique, je conçois et
+          développe des expériences numériques avec curiosité et intention.
         </p>
         <div class="hero-actions" data-intro>
           <a class="button button-primary" href="#projects">
@@ -69,6 +86,16 @@
           </a>
           <a class="button button-quiet" href="#contact">
             Me contacter
+          </a>
+          <a
+            class="button button-quiet cv-download"
+            href="/CV/CV%20%E2%80%94%20XIA%20MALI%20.pdf"
+            download="XIAMALI-CV.pdf"
+          >
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"></path>
+            </svg>
+            Télécharger mon CV
           </a>
         </div>
         <div class="hero-index" data-intro>
@@ -88,11 +115,13 @@
           <svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"></path></svg>
         </span>
         <span class="visual-coordinate coordinate-top" aria-hidden="true">18°55' S / 47°31' E</span>
-        <div class="portrait-frame" data-portrait>
-          <div class="portrait-scan" aria-hidden="true"></div>
-          <img src="/images/head.jpeg" alt="Portrait de Xiamali" fetchpriority="high" />
-          <div class="portrait-shade" aria-hidden="true"></div>
-          <span class="portrait-number" aria-hidden="true">XM—01</span>
+        <div class="portrait-stage" data-portrait>
+          <div class="portrait-frame">
+            <div class="portrait-scan" aria-hidden="true"></div>
+            <img src="/images/head-cutout.png" alt="Portrait de Xiamali" fetchpriority="high" />
+            <div class="portrait-shade" aria-hidden="true"></div>
+            <span class="portrait-number" aria-hidden="true">XM—01</span>
+          </div>
         </div>
         <div class="profile-card" data-float>
           <span class="profile-card-icon" aria-hidden="true">
@@ -121,7 +150,8 @@
           par l’envie de comprendre comment les choses fonctionnent — et de leur donner vie.
         </p>
         <p class="about-detail">
-          Mon parcours en L3 informatique,à l’Institut Superieur Polytechnique de Madagascar et Student à 42 Antananarivo, nourrit une approche à la fois
+          Mon parcours en L3 informatique à l’Institut Supérieur Polytechnique de Madagascar et à
+          42 Antananarivo nourrit une approche à la fois
           technique et créative. J’aime apprendre en faisant, explorer de nouveaux outils et
           transformer des problèmes concrets en expériences simples et soignées.
         </p>
@@ -184,33 +214,13 @@
           <h2 id="projects-title">Projects —<br /><span>Coming Soon.</span></h2>
         </div>
         <p class="projects-note">
-          Mes projets seront présentés ici prochainement. Mes dépôts étant privés, aucun projet
-          fictif n’est affiché.
+          Coming Soon — Projects currently in development.
         </p>
       </div>
-      <div class="project-grid">
-        @for (slot of projectSlots; track slot) {
-          <article class="project-card" data-reveal>
-            <div class="project-art" [class.project-art-alt]="slot === 2" aria-hidden="true">
-              <span class="art-corner art-corner-one"></span>
-              <span class="art-corner art-corner-two"></span>
-              <span class="art-grid"></span>
-              <span class="art-orb"></span>
-              <span class="art-label">À DÉCOUVRIR</span>
-              <span class="art-number">0{{ slot }}</span>
-            </div>
-            <div class="project-meta">
-              <div>
-                <p class="project-status"><span></span> IN DEVELOPMENT</p>
-                <h3>Coming soon</h3>
-              </div>
-              <span class="project-arrow" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"></path></svg>
-              </span>
-            </div>
-            <p class="project-placeholder">Emplacement réservé à un prochain projet public.</p>
-          </article>
-        }
+      <div class="projects-empty" data-reveal aria-hidden="true">
+        <span class="projects-empty-orbit"></span>
+        <span class="projects-empty-core"></span>
+        <span class="projects-empty-index">PUBLIC WORKS / 2026</span>
       </div>
       <a
         class="github-link"
@@ -228,6 +238,16 @@
           <p class="eyebrow"><span>04</span> — ET SI ON ÉCHANGEAIT ?</p>
           <h2 id="contact-title">Une idée en tête ?<br /><span>Parlons-en.</span></h2>
           <p>Une collaboration, une question ou simplement envie de dire bonjour ? Écris-moi.</p>
+          <a
+            class="button button-quiet cv-download contact-cv"
+            href="/CV/CV%20%E2%80%94%20XIA%20MALI%20.pdf"
+            download="XIAMALI-CV.pdf"
+          >
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"></path>
+            </svg>
+            Télécharger mon CV
+          </a>
         </div>
       </div>
       <div class="contact-layout">

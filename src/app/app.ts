@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   inject,
+  NgZone,
   OnDestroy,
   signal,
   ViewChild,
@@ -11,18 +12,22 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { EMAIL_CONFIG } from './email-config.token';
+import { ImmersiveScene } from './immersive-scene';
 
 @Component({
   selector: 'app-root',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ImmersiveScene],
   templateUrl: './app.html',
   styleUrl: './app.sass',
 })
 export class App implements AfterViewInit, OnDestroy {
   @ViewChild('pageRoot', { static: true }) private pageRoot!: ElementRef<HTMLElement>;
+  @ViewChild('codeCursor', { static: true }) private codeCursor!: ElementRef<HTMLElement>;
   private readonly emailConfig = inject(EMAIL_CONFIG);
+  private readonly zone = inject(NgZone);
 
   protected readonly menuOpen = signal(false);
+  protected readonly activeSection = signal('home');
   protected readonly sending = signal(false);
   protected readonly formStatus = signal<'idle' | 'success' | 'error'>('idle');
   protected readonly formMessage = signal('');
@@ -120,10 +125,18 @@ export class App implements AfterViewInit, OnDestroy {
     y: (index * 61 + 13) % 94,
     z: (index % 6) * 14,
   }));
-  protected readonly projectSlots = [1, 2, 3];
-
   private animationContext?: gsap.Context;
   private motionQuery?: gsap.MatchMedia;
+  private ambientTweens: gsap.core.Tween[] = [];
+  private readonly onVisibilityChange = (): void => {
+    this.ambientTweens.forEach((tween) => {
+      if (document.hidden) {
+        tween.pause();
+      } else {
+        tween.resume();
+      }
+    });
+  };
 
   ngAfterViewInit(): void {
     if (typeof window.matchMedia !== 'function') {
@@ -131,7 +144,24 @@ export class App implements AfterViewInit, OnDestroy {
     }
 
     gsap.registerPlugin(ScrollTrigger);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.animationContext = gsap.context(() => {
+      const sectionIds = ['home', 'about', 'skills', 'projects', 'contact'];
+      sectionIds.forEach((id) => {
+        const section = this.pageRoot.nativeElement.querySelector<HTMLElement>(`#${id}`);
+        if (!section) {
+          return;
+        }
+
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top center',
+          end: 'bottom center',
+          onEnter: () => this.activeSection.set(id),
+          onEnterBack: () => this.activeSection.set(id),
+        });
+      });
+
       this.motionQuery = gsap.matchMedia();
       this.motionQuery.add(
         {
@@ -145,9 +175,13 @@ export class App implements AfterViewInit, OnDestroy {
             isMobile: boolean;
             reduceMotion: boolean;
           };
+          const cleanups: (() => void)[] = [];
+          this.ambientTweens = [];
 
           if (reduceMotion) {
-            return;
+            return () => {
+              this.ambientTweens = [];
+            };
           }
 
           gsap.to('[data-scene-world]', {
@@ -164,27 +198,54 @@ export class App implements AfterViewInit, OnDestroy {
             },
           });
 
+          gsap.to('.scene-core', {
+            x: isMobile ? 48 : 150,
+            y: isMobile ? -30 : -90,
+            scale: 1.35,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: this.pageRoot.nativeElement,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: isMobile ? 2 : 1.2,
+            },
+          });
+
           if (!isMobile) {
-            gsap.to('.scene-orbit-wide', {
+            this.ambientTweens.push(gsap.to('.scene-orbit-wide', {
               rotation: 360,
               duration: 100,
               repeat: -1,
               ease: 'none',
-            });
-            gsap.to('.scene-orbit-tall', {
+            }));
+            this.ambientTweens.push(gsap.to('.scene-orbit-tall', {
               rotation: -360,
               duration: 145,
               repeat: -1,
               ease: 'none',
-            });
-            gsap.to('[data-portrait]', {
+            }));
+            this.ambientTweens.push(gsap.to('[data-portrait]', {
               y: -7,
               rotateY: 2,
               duration: 5,
               repeat: -1,
               yoyo: true,
               ease: 'sine.inOut',
-            });
+            }));
+            this.ambientTweens.push(gsap.to('.scene-shard-one', {
+              rotationY: 360,
+              rotationX: 180,
+              duration: 48,
+              repeat: -1,
+              ease: 'none',
+            }));
+            this.ambientTweens.push(gsap.to('.scene-shard-two', {
+              rotationY: -360,
+              rotationZ: 180,
+              duration: 62,
+              repeat: -1,
+              ease: 'none',
+            }));
           }
 
           gsap.from('[data-intro]', {
@@ -218,22 +279,213 @@ export class App implements AfterViewInit, OnDestroy {
             });
           });
 
+          gsap.from('.skill-item', {
+            autoAlpha: 0,
+            y: 8,
+            duration: 0.4,
+            stagger: 0.025,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: '.skills-grid',
+              start: 'top 82%',
+              once: true,
+            },
+          });
+
           if (!isMobile) {
-            gsap.to('[data-float]', {
+            this.ambientTweens.push(gsap.to('[data-float]', {
               y: -8,
               duration: 3.2,
               ease: 'sine.inOut',
               yoyo: true,
               repeat: -1,
               stagger: 0.35,
-            });
+            }));
           }
+
+          if (!isMobile && window.matchMedia('(pointer: fine)').matches) {
+            const pageRoot = this.pageRoot.nativeElement;
+            const shard = pageRoot.querySelector<HTMLElement>('.scene-shard-one');
+            const cursor = this.codeCursor.nativeElement;
+            gsap.set(cursor, {
+              xPercent: -50,
+              yPercent: -50,
+              autoAlpha: 0,
+              scaleX: 0.75,
+              scaleY: 0.75,
+            });
+            const cursorX = gsap.quickTo(cursor, 'x', { duration: 0.22, ease: 'power3.out' });
+            const cursorY = gsap.quickTo(cursor, 'y', { duration: 0.22, ease: 'power3.out' });
+            const cursorScaleX = gsap.quickTo(cursor, 'scaleX', {
+              duration: 0.24,
+              ease: 'power3.out',
+            });
+            const cursorScaleY = gsap.quickTo(cursor, 'scaleY', {
+              duration: 0.24,
+              ease: 'power3.out',
+            });
+            const cursorIcon = cursor.querySelector<SVGElement>('svg');
+            const iconRotation = cursorIcon
+              ? gsap.quickTo(cursorIcon, 'rotation', { duration: 0.3, ease: 'power3.out' })
+              : undefined;
+            let cursorVisible = false;
+            let cursorInteractive = false;
+
+            const onCursorMove = (event: PointerEvent) => {
+              if (event.pointerType === 'touch') {
+                return;
+              }
+              if (!cursorVisible) {
+                cursorVisible = true;
+                gsap.to(cursor, { autoAlpha: 1, duration: 0.2 });
+                const scale = cursorInteractive ? 1.32 : 1;
+                cursorScaleX(scale);
+                cursorScaleY(scale);
+              }
+              cursorX(event.clientX);
+              cursorY(event.clientY);
+              iconRotation?.(gsap.utils.clamp(-14, 14, (event.movementX - event.movementY) * 0.35));
+            };
+            const setCursorInteractive = (interactive: boolean) => {
+              if (interactive === cursorInteractive) {
+                return;
+              }
+              cursorInteractive = interactive;
+              cursor.classList.toggle('is-interactive', interactive);
+              const scale = interactive ? 1.32 : 1;
+              cursorScaleX(scale);
+              cursorScaleY(scale);
+            };
+            const onCursorOver = (event: PointerEvent) => {
+              const target = event.target;
+              setCursorInteractive(
+                target instanceof Element &&
+                  Boolean(target.closest('a, button, input, textarea, .skill-item, .project-card')),
+              );
+            };
+            const onCursorOut = (event: PointerEvent) => {
+              const nextTarget = event.relatedTarget;
+              setCursorInteractive(
+                nextTarget instanceof Element &&
+                  Boolean(nextTarget.closest('a, button, input, textarea, .skill-item, .project-card')),
+              );
+            };
+            const onWindowBlur = () => {
+              cursorVisible = false;
+              gsap.to(cursor, { autoAlpha: 0, duration: 0.2 });
+            };
+
+            this.zone.runOutsideAngular(() => {
+              window.addEventListener('pointermove', onCursorMove, { passive: true });
+              window.addEventListener('pointerover', onCursorOver, { passive: true });
+              window.addEventListener('pointerout', onCursorOut, { passive: true });
+              window.addEventListener('pointerleave', onWindowBlur);
+              window.addEventListener('blur', onWindowBlur);
+            });
+            cleanups.push(() => {
+              window.removeEventListener('pointermove', onCursorMove);
+              window.removeEventListener('pointerover', onCursorOver);
+              window.removeEventListener('pointerout', onCursorOut);
+              window.removeEventListener('pointerleave', onWindowBlur);
+              window.removeEventListener('blur', onWindowBlur);
+            });
+
+            const heroVisual = pageRoot.querySelector<HTMLElement>('.hero-visual');
+            const portraitStage = pageRoot.querySelector<HTMLElement>('.portrait-stage');
+            const orbit = pageRoot.querySelector<HTMLElement>('.orbit-outer');
+            if (heroVisual && portraitStage && orbit) {
+              const rotateX = gsap.quickTo(portraitStage, 'rotationX', {
+                duration: 0.7,
+                ease: 'power3.out',
+              });
+              const rotateY = gsap.quickTo(portraitStage, 'rotationY', {
+                duration: 0.7,
+                ease: 'power3.out',
+              });
+              const orbitX = gsap.quickTo(orbit, 'x', { duration: 0.9, ease: 'power2.out' });
+              const orbitY = gsap.quickTo(orbit, 'y', { duration: 0.9, ease: 'power2.out' });
+              const onPortraitMove = (event: PointerEvent) => {
+                const bounds = heroVisual.getBoundingClientRect();
+                const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+                const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+                rotateX(-y * 9);
+                rotateY(x * 12);
+                orbitX(x * -18);
+                orbitY(y * -12);
+              };
+              const onPortraitLeave = () => {
+                rotateX(0);
+                rotateY(0);
+                orbitX(0);
+                orbitY(0);
+              };
+
+              this.zone.runOutsideAngular(() => {
+                heroVisual.addEventListener('pointermove', onPortraitMove, { passive: true });
+                heroVisual.addEventListener('pointerleave', onPortraitLeave);
+              });
+              cleanups.push(() => {
+                heroVisual.removeEventListener('pointermove', onPortraitMove);
+                heroVisual.removeEventListener('pointerleave', onPortraitLeave);
+              });
+            }
+
+            if (shard) {
+              const moveX = gsap.quickTo(shard, 'x', { duration: 0.6, ease: 'power2.out' });
+              const moveY = gsap.quickTo(shard, 'y', { duration: 0.6, ease: 'power2.out' });
+              const onPagePointerMove = (event: PointerEvent) => {
+                moveX((event.clientX / window.innerWidth - 0.5) * 28);
+                moveY((event.clientY / window.innerHeight - 0.5) * 28);
+              };
+              const onPagePointerLeave = () => {
+                moveX(0);
+                moveY(0);
+              };
+
+              this.zone.runOutsideAngular(() => {
+                pageRoot.addEventListener('pointermove', onPagePointerMove);
+                pageRoot.addEventListener('pointerleave', onPagePointerLeave);
+              });
+              cleanups.push(() => {
+                pageRoot.removeEventListener('pointermove', onPagePointerMove);
+                pageRoot.removeEventListener('pointerleave', onPagePointerLeave);
+              });
+            }
+
+            this.pageRoot.nativeElement.querySelectorAll<HTMLElement>('.button').forEach((button) => {
+              const moveX = gsap.quickTo(button, 'x', { duration: 0.25, ease: 'power3.out' });
+              const moveY = gsap.quickTo(button, 'y', { duration: 0.25, ease: 'power3.out' });
+              const onPointerMove = (event: PointerEvent) => {
+                const bounds = button.getBoundingClientRect();
+                moveX((event.clientX - bounds.left - bounds.width / 2) * 0.12);
+                moveY((event.clientY - bounds.top - bounds.height / 2) * 0.12);
+              };
+              const onPointerLeave = () => {
+                moveX(0);
+                moveY(0);
+              };
+
+              button.addEventListener('pointermove', onPointerMove);
+              button.addEventListener('pointerleave', onPointerLeave);
+              cleanups.push(() => {
+                button.removeEventListener('pointermove', onPointerMove);
+                button.removeEventListener('pointerleave', onPointerLeave);
+              });
+            });
+
+          }
+
+          return () => {
+            cleanups.forEach((cleanup) => cleanup());
+            this.ambientTweens = [];
+          };
         },
       );
     }, this.pageRoot.nativeElement);
   }
 
   ngOnDestroy(): void {
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.motionQuery?.revert();
     this.animationContext?.revert();
   }

@@ -2,7 +2,7 @@
   display: block
 
 .portfolio
-  --bg: #08090d
+  --bg: #07080b
   --surface: #11131a
   --surface-raised: #151821
   --accent: #ff8d21
@@ -32,6 +32,7 @@
   inset: 0
   overflow: hidden
   perspective: 1100px
+  opacity: .48
   pointer-events: none
 
 .scene-world
@@ -97,10 +98,77 @@
   box-shadow: 0 0 11px rgba(255, 141, 33, .7)
   transform: translate3d(0, 0, var(--depth))
 
+.scene-shard
+  position: absolute
+  width: clamp(34px, 5vw, 72px)
+  aspect-ratio: 1
+  border: 1px solid rgba(255, 141, 33, .24)
+  background: linear-gradient(135deg, rgba(255, 141, 33, .11), rgba(17, 19, 26, .08))
+  box-shadow: inset 0 0 24px rgba(255, 141, 33, .08), 0 0 36px rgba(255, 141, 33, .06)
+  transform-style: preserve-3d
+
+.scene-shard-one
+  top: 28%
+  left: 24%
+  transform: rotateX(54deg) rotateY(34deg) rotateZ(18deg)
+
+.scene-shard-two
+  right: 22%
+  bottom: 24%
+  width: clamp(24px, 3vw, 46px)
+  border-color: rgba(245, 245, 247, .18)
+  background: rgba(245, 245, 247, .035)
+  transform: rotateX(32deg) rotateY(58deg) rotateZ(-20deg)
+
 .scene-vignette
   position: absolute
   inset: 0
   background: radial-gradient(ellipse at 50% 40%, transparent 15%, rgba(8, 9, 13, .32) 100%), linear-gradient(180deg, rgba(8, 9, 13, .16), transparent 25%, rgba(8, 9, 13, .25))
+
+.custom-cursor
+  position: fixed
+  z-index: 20
+  top: 0
+  left: 0
+  display: none
+  width: 42px
+  height: 42px
+  align-items: center
+  justify-content: center
+  border: 1px solid rgba(255, 141, 33, .45)
+  border-radius: 50%
+  background: rgba(8, 9, 13, .45)
+  color: var(--accent)
+  opacity: 0
+  visibility: hidden
+  pointer-events: none
+  will-change: transform
+
+  svg
+    z-index: 1
+    width: 20px
+    height: 20px
+    fill: none
+    stroke: currentColor
+    stroke-linecap: round
+    stroke-linejoin: round
+    stroke-width: 1.7
+    will-change: transform
+
+  &.is-interactive
+    border-color: rgba(255, 141, 33, .9)
+    background: rgba(255, 141, 33, .12)
+
+.custom-cursor-halo
+  position: absolute
+  inset: -8px
+  border: 1px solid rgba(255, 141, 33, .13)
+  border-radius: 50%
+  box-shadow: 0 0 24px rgba(255, 141, 33, .12)
+
+@media (min-width: 681px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)
+  .custom-cursor
+    display: flex
 
 .site-header,
 main,
@@ -145,6 +213,7 @@ main,
   gap: clamp(24px, 3vw, 42px)
 
   a
+    position: relative
     color: var(--muted)
     font-size: 12px
     font-weight: 500
@@ -154,6 +223,18 @@ main,
     &:hover,
     &:focus-visible
       color: var(--text)
+
+    &.is-active
+      color: var(--text)
+
+    &.is-active::after
+      position: absolute
+      right: 0
+      bottom: -7px
+      left: 0
+      height: 1px
+      background: var(--accent)
+      content: ""
 
   .nav-contact
     display: inline-flex
@@ -233,13 +314,28 @@ p
 
 .hero h1
   max-width: 720px
-  margin-block: 22px
-  font-size: clamp(46px, 6vw, 78px)
-  font-weight: 570
-  letter-spacing: -.075em
-  line-height: .99
+  margin-block: 18px 10px
+  font-size: clamp(72px, 10.5vw, 136px)
+  font-weight: 650
+  letter-spacing: -.1em
+  line-height: .88
 
   span
+    color: var(--accent)
+
+  i
+    color: var(--text)
+    font-style: normal
+
+.hero-role
+  margin-bottom: 24px
+  color: #d3d4d9
+  font-size: 10px
+  font-weight: 600
+  letter-spacing: .16em
+
+  span
+    margin-inline: 5px
     color: var(--accent)
 
 .hero-description
@@ -254,6 +350,13 @@ p
   flex-wrap: wrap
   align-items: center
   gap: 12px
+
+.cv-download
+  gap: 12px
+
+.contact-cv
+  width: max-content
+  margin-top: 2px
 
 .button
   display: inline-flex
@@ -324,10 +427,10 @@ p
 .hero-visual
   position: relative
   display: grid
-  min-height: 520px
+  min-height: clamp(560px, 76svh, 760px)
   place-items: center
   isolation: isolate
-  perspective: 1000px
+  perspective: 1200px
 
 .hero-visual::before
   position: absolute
@@ -339,58 +442,71 @@ p
   content: ""
   filter: blur(95px)
 
+.portrait-stage
+  position: relative
+  z-index: 1
+  display: grid
+  width: 100%
+  height: clamp(500px, 70svh, 720px)
+  align-items: end
+  justify-items: center
+  transform-style: preserve-3d
+  will-change: transform
+
 .portrait-frame
   position: relative
-  width: min(355px, 72%)
-  height: 440px
-  overflow: hidden
-  border: 1px solid rgba(255, 141, 33, .38)
-  clip-path: polygon(0 0, 84% 0, 100% 14%, 100% 100%, 16% 100%, 0 86%)
-  transform: translate(5px, -4px)
+  width: min(520px, 108%)
+  height: 100%
+  transform: translateZ(30px)
   transform-style: preserve-3d
-  box-shadow: 20px 24px 80px rgba(0, 0, 0, .35), 0 0 46px rgba(255, 141, 33, .12)
-
-  &::before
-    position: absolute
-    z-index: 1
-    inset: 10px
-    border: 1px solid rgba(245, 245, 247, .18)
-    content: ""
-    pointer-events: none
 
   img
+    display: block
     width: 100%
     height: 100%
-    object-fit: cover
-    object-position: center 36%
-    filter: saturate(.78) contrast(1.05)
+    object-fit: contain
+    object-position: center bottom
+    filter: saturate(.9) contrast(1.03)
 
 .portrait-shade
   position: absolute
   inset: 0
-  background: linear-gradient(180deg, transparent 50%, rgba(8, 9, 13, .42) 100%), linear-gradient(90deg, rgba(255, 141, 33, .08), transparent 60%)
+  background: linear-gradient(180deg, transparent 72%, rgba(8, 9, 13, .28) 100%), linear-gradient(90deg, rgba(255, 141, 33, .07), transparent 60%)
+  mask-image: url("/images/head-cutout.png")
+  mask-position: center bottom
+  mask-repeat: no-repeat
+  mask-size: contain
 
 .portrait-scan
   position: absolute
   z-index: 2
-  top: -20%
-  right: 0
-  left: 0
-  height: 26%
-  background: linear-gradient(180deg, transparent, rgba(255, 141, 33, .12), transparent)
+  inset: 0
+  mask-image: url("/images/head-cutout.png")
+  mask-position: center bottom
+  mask-repeat: no-repeat
+  mask-size: contain
   pointer-events: none
-  animation: scanline 9s ease-in-out infinite
+
+  &::after
+    position: absolute
+    top: -10%
+    right: 0
+    left: 0
+    height: 9%
+    background: linear-gradient(180deg, transparent, rgba(255, 141, 33, .2), rgba(255, 180, 104, .28), transparent)
+    content: ""
+    animation: scanline 9s ease-in-out infinite
 
 @keyframes scanline
   0%,
   100%
-    transform: translateY(0)
+    transform: translateY(-100%)
     opacity: 0
-  15%,
-  78%
+  12%,
+  82%
     opacity: 1
-  88%
-    transform: translateY(520%)
+  96%
+    transform: translateY(1300%)
     opacity: 0
 .portrait-number
   position: absolute
@@ -441,6 +557,7 @@ p
 
 .visual-coordinate
   position: absolute
+  z-index: 2
   color: #747782
   font-size: 8px
   letter-spacing: .15em
@@ -456,6 +573,7 @@ p
 
 .profile-card
   position: absolute
+  z-index: 3
   right: 0
   bottom: 91px
   display: flex
@@ -466,6 +584,7 @@ p
   background: rgba(17, 19, 26, .9)
   padding: 14px
   backdrop-filter: blur(14px)
+  transform: translateZ(70px)
 
 .profile-card-icon
   display: grid
@@ -708,151 +827,39 @@ p
   font-size: 12px
   line-height: 1.8
 
-.project-grid
-  display: grid
-  grid-template-columns: repeat(3, minmax(0, 1fr))
-  gap: 18px
-  margin-top: 52px
-
-.project-card
-  min-width: 0
-  perspective: 900px
-
-  .project-art
-    transition: border-color .25s ease, transform .35s ease
-
-  &:hover .project-art
-    transform: translateY(-5px) rotateX(2deg)
-    border-color: rgba(255, 141, 33, .42)
-    box-shadow: 0 18px 35px rgba(0, 0, 0, .22)
-
-.project-art
+.projects-empty
   position: relative
-  display: grid
-  height: 230px
+  display: flex
+  min-height: 120px
+  align-items: center
+  justify-content: center
   overflow: hidden
-  place-items: center
-  border: 1px solid var(--line)
-  background: radial-gradient(ellipse at 50% 45%, rgba(255, 141, 33, .14), transparent 55%), #11131a
-  transform-style: preserve-3d
+  margin-top: 38px
+  border-block: 1px solid rgba(245, 245, 247, .08)
+  background: linear-gradient(90deg, transparent, rgba(255, 141, 33, .035), transparent)
 
-  &::before
-    position: absolute
-    width: 154px
-    height: 154px
-    border: 1px solid rgba(255, 141, 33, .36)
-    border-radius: 50%
-    content: ""
-
-  &::after
-    position: absolute
-    width: 112px
-    height: 112px
-    border: 1px dashed rgba(245, 245, 247, .2)
-    border-radius: 50%
-    content: ""
-
-.project-art-alt
-  background: radial-gradient(ellipse at 50% 45%, rgba(255, 141, 33, .08), transparent 55%), #11131a
-
-  .art-orb
-    width: 78px
-    height: 78px
-    border-radius: 0
-    transform: rotate(45deg)
-
-.art-grid
+.projects-empty-orbit
   position: absolute
-  inset: 0
-  background-image: linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px)
-  background-size: 28px 28px
-  mask-image: radial-gradient(ellipse, black, transparent 75%)
-
-.art-orb
-  z-index: 1
-  width: 68px
-  height: 68px
-  border: 1px solid rgba(255, 141, 33, .8)
+  width: 76px
+  height: 76px
+  border: 1px solid rgba(255, 141, 33, .28)
   border-radius: 50%
-  background: radial-gradient(circle at 35% 35%, rgba(255, 141, 33, .5), rgba(255, 141, 33, .08) 60%, transparent)
-  box-shadow: 0 0 45px rgba(255, 141, 33, .18)
+  box-shadow: 0 0 50px rgba(255, 141, 33, .08)
 
-.art-corner
+.projects-empty-core
+  width: 11px
+  height: 11px
+  border-radius: 50%
+  background: var(--accent)
+  box-shadow: 0 0 24px rgba(255, 141, 33, .6)
+
+.projects-empty-index
   position: absolute
-  width: 14px
-  height: 14px
-  border-color: rgba(255, 141, 33, .7)
-
-.art-corner-one
-  top: 13px
-  left: 13px
-  border-top: 1px solid
-  border-left: 1px solid
-
-.art-corner-two
-  right: 13px
-  bottom: 13px
-  border-right: 1px solid
-  border-bottom: 1px solid
-
-.art-label,
-.art-number
-  position: absolute
-  z-index: 2
-  color: #a4a6ae
+  right: 14px
+  bottom: 12px
+  color: #777a84
   font-size: 8px
-  letter-spacing: .14em
-
-.art-label
-  bottom: 17px
-  left: 18px
-
-.art-number
-  top: 17px
-  right: 18px
-
-.project-meta
-  display: flex
-  align-items: center
-  justify-content: space-between
-  margin-top: 19px
-
-.project-status
-  display: flex
-  align-items: center
-  gap: 7px
-  margin-bottom: 9px
-  color: var(--muted)
-  font-size: 8px
-  letter-spacing: .12em
-
-  span
-    width: 5px
-    height: 5px
-    border-radius: 50%
-    background: var(--accent)
-
-.project-meta h3
-  margin-bottom: 0
-  font-size: 15px
-  font-weight: 530
-
-.project-arrow
-  color: #666a76
-
-  svg
-    width: 18px
-    height: 18px
-    fill: none
-    stroke: currentColor
-    stroke-linecap: round
-    stroke-linejoin: round
-    stroke-width: 1.5
-
-.project-placeholder
-  margin-block: 10px 12px
-  color: var(--muted)
-  font-size: 11px
+  letter-spacing: .15em
 
 .github-link
   display: flex
@@ -1134,13 +1141,10 @@ button:focus-visible
     gap: 10px
 
   .hero h1
-    font-size: clamp(48px, 7vw, 68px)
+    font-size: clamp(72px, 11vw, 112px)
 
   .hero-visual
-    min-height: 460px
-
-  .portrait-frame
-    height: 370px
+    min-height: clamp(540px, 70svh, 680px)
 
   .orbit-outer
     width: 390px
@@ -1159,9 +1163,6 @@ button:focus-visible
 
   .skill-card
     min-height: 230px
-
-  .project-art
-    height: 185px
 
 @media (max-width: 680px)
   .section-shell
@@ -1212,6 +1213,12 @@ button:focus-visible
       margin-top: 12px
       padding: 0 14px
 
+    a.is-active::after
+      display: none
+
+    a.is-active
+      color: var(--accent)
+
   .hero
     min-height: auto
     grid-template-columns: 1fr
@@ -1225,7 +1232,10 @@ button:focus-visible
   .hero h1
     max-width: 540px
     margin-block: 18px
-    font-size: clamp(44px, 12vw, 64px)
+    font-size: clamp(62px, 17vw, 100px)
+
+  .hero-role
+    font-size: 8px
 
   .hero-description
     max-width: 440px
@@ -1240,12 +1250,15 @@ button:focus-visible
     margin-top: 32px
 
   .hero-visual
-    min-height: 450px
+    min-height: 490px
     margin-top: 25px
 
+  .portrait-stage
+    width: 100%
+    height: clamp(430px, 118vw, 560px)
+
   .portrait-frame
-    width: min(300px, 75%)
-    height: 380px
+    width: min(400px, 100%)
 
   .orbit-outer
     width: min(390px, 100vw - 30px)
@@ -1326,14 +1339,6 @@ button:focus-visible
 
   .projects-note
     margin-top: 24px
-  .project-grid
-    grid-template-columns: 1fr
-    gap: 34px
-    margin-top: 32px
-
-  .project-art
-    height: clamp(210px, 65vw, 310px)
-
   .contact
     padding-bottom: 64px
 

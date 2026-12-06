@@ -19,9 +19,11 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Je transforme des idées');
+    expect(compiled.querySelector('h1')?.textContent).toContain('XIAMALI');
+    expect(compiled.querySelector('.hero-role')?.textContent)
+      .toContain('CREATIVE DEVELOPER');
     expect(compiled.querySelector<HTMLImageElement>('.portrait-frame img')?.getAttribute('src'))
-      .toBe('/images/head.jpeg');
+      .toBe('/images/head-cutout.png');
     expect(compiled.querySelector('#skills')).toBeTruthy();
     expect(compiled.querySelector('#projects')).toBeTruthy();
     expect(compiled.querySelector('#contact')).toBeTruthy();
@@ -29,6 +31,14 @@ describe('App', () => {
     expect(compiled.querySelectorAll('.skill-item')).toHaveLength(22);
     expect(compiled.querySelector('#projects-title')?.textContent).toContain('Coming Soon');
     expect(compiled.querySelectorAll('.contact-card')).toHaveLength(6);
+    expect(compiled.querySelectorAll('a[download]')).toHaveLength(2);
+    expect(compiled.querySelector<HTMLAnchorElement>('.hero-actions a[download]')?.getAttribute('href'))
+      .toBe('/CV/CV%20%E2%80%94%20XIA%20MALI%20.pdf');
+    expect(compiled.querySelector('.main-nav a[aria-current="location"]')?.getAttribute('href'))
+      .toBe('#home');
+    expect(compiled.querySelector('app-immersive-scene canvas')).toBeTruthy();
+    expect(compiled.querySelector('.custom-cursor svg')).toBeTruthy();
+    expect(compiled.querySelector('.projects-empty')).toBeTruthy();
     expect(compiled.querySelector<HTMLAnchorElement>('[href="tel:+261340438657"]')).toBeTruthy();
     expect(compiled.querySelector('.scene-backdrop')).toBeTruthy();
   });
